@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>캐치마인드</title>
 <meta name="description" content="한 대의 휴대폰이나 태블릿으로 여럿이 돌려 가며 하는 그림 맞히기 파티 게임입니다. 출제자가 몰래 제시어를 보고 그림을 그리면 나머지가 소리 내어 맞히고, 맞힌 사람을 눌러 점수를 줍니다. 밝은 노란색 바탕에 흰 도화지, 크레용 색 팔레트가 있는 캐치마인드, 픽셔너리 스타일 게임입니다.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffd23f">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="캐치마인드">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <style>
@@ -42,6 +48,29 @@ input,select{font:16px "Gowun Dodum",sans-serif;min-height:44px;border:3px solid
 h2{margin:0 0 10px;font-size:24px}
 </style>
 <section class="scr on" id="setup">
+<style>
+#inst{display:flex;align-items:center;gap:12px;background:#1c1a2e;color:#fff;border-radius:18px;padding:12px 14px;margin:0;max-width:560px;font-size:15px}
+#inst img{width:44px;height:44px;border-radius:12px;flex:none}
+#inst .tx{flex:1}#inst b{font-family:Jua,sans-serif;font-weight:400;font-size:18px;display:block}
+#inst button{background:#ffd23f;color:#1c1a2e;flex:none}
+#inst .x{background:none;border:0;box-shadow:none;color:#fff;min-width:44px;padding:0;font-size:20px}
+</style>
+<div id="inst" hidden><img src="icon-192.png" alt=""><div class="tx"><b>앱으로 설치하기</b><span id="instT">홈 화면에서 바로 열 수 있어요</span></div><button id="instB">설치</button><button class="x" id="instX" aria-label="닫기">×</button></div>
+<script>
+{
+const box=document.getElementById('inst'),btn=document.getElementById('instB'),tx=document.getElementById('instT');
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+let off=false;try{off=localStorage.getItem('cm-inst-off')==='1'}catch(e){}
+let ev=null;
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;if(!standalone&&!off){btn.hidden=false;tx.textContent='홈 화면에서 바로 열 수 있어요';box.hidden=false}});
+btn.onclick=async()=>{if(!ev)return;ev.prompt();const r=await ev.userChoice;ev=null;if(r.outcome==='accepted')box.hidden=true};
+document.getElementById('instX').onclick=()=>{box.hidden=true;try{localStorage.setItem('cm-inst-off','1')}catch(e){}};
+addEventListener('appinstalled',()=>{box.hidden=true});
+if(!standalone&&!off&&/iPhone|iPad|iPod/.test(navigator.userAgent)){btn.hidden=true;tx.textContent='Safari 아래쪽 공유 버튼 → "홈 화면에 추가"를 누르세요';box.hidden=false}
+}
+</script>
+
   <div class="hero">
     <svg viewBox="0 0 320 150" aria-hidden="true">
       <rect x="40" y="10" width="240" height="130" rx="14" fill="#fff" stroke="#1c1a2e" stroke-width="5"/>

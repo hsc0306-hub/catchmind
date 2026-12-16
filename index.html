@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>캐치마인드 온라인</title>
 <meta name="description" content="여러 사람이 각자 자기 기기로 같은 방에 들어와 실시간으로 하는 그림 맞히기 게임입니다. 출제자가 제시어를 그리면 그림이 모두의 화면에 실시간으로 그려지고, 나머지는 채팅으로 정답을 입력해 점수를 얻습니다. 노란 바탕에 흰 도화지, 크레용 색 팔레트, 방 코드로 입장하는 캐치마인드, 스케치퀴즈, 픽셔너리 스타일 게임입니다.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffd23f">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="캐치마인드">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%23ffd23f%22/%3E%3Cpath d=%22M7 22c3-9 7-12 10-7s5 4 8-3%22 fill=%22none%22 stroke=%22%23ff4f5e%22 stroke-width=%223%22 stroke-linecap=%22round%22/%3E%3C/svg%3E">
@@ -42,6 +48,29 @@ input,select{font:16px "Gowun Dodum",sans-serif;min-height:44px;border:3px solid
 #hmsg:empty{display:none}
 </style>
 <section id="home">
+<style>
+#inst{display:flex;align-items:center;gap:12px;background:#1c1a2e;color:#fff;border-radius:18px;padding:12px 14px;margin:0;max-width:560px;font-size:15px}
+#inst img{width:44px;height:44px;border-radius:12px;flex:none}
+#inst .tx{flex:1}#inst b{font-family:Jua,sans-serif;font-weight:400;font-size:18px;display:block}
+#inst button{background:#ffd23f;color:#1c1a2e;flex:none}
+#inst .x{background:none;border:0;box-shadow:none;color:#fff;min-width:44px;padding:0;font-size:20px}
+</style>
+<div id="inst" hidden><img src="icon-192.png" alt=""><div class="tx"><b>앱으로 설치하기</b><span id="instT">홈 화면에서 바로 열 수 있어요</span></div><button id="instB">설치</button><button class="x" id="instX" aria-label="닫기">×</button></div>
+<script>
+{
+const box=document.getElementById('inst'),btn=document.getElementById('instB'),tx=document.getElementById('instT');
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+let off=false;try{off=localStorage.getItem('cm-inst-off')==='1'}catch(e){}
+let ev=null;
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;if(!standalone&&!off){btn.hidden=false;tx.textContent='홈 화면에서 바로 열 수 있어요';box.hidden=false}});
+btn.onclick=async()=>{if(!ev)return;ev.prompt();const r=await ev.userChoice;ev=null;if(r.outcome==='accepted')box.hidden=true};
+document.getElementById('instX').onclick=()=>{box.hidden=true;try{localStorage.setItem('cm-inst-off','1')}catch(e){}};
+addEventListener('appinstalled',()=>{box.hidden=true});
+if(!standalone&&!off&&/iPhone|iPad|iPod/.test(navigator.userAgent)){btn.hidden=true;tx.textContent='Safari 아래쪽 공유 버튼 → "홈 화면에 추가"를 누르세요';box.hidden=false}
+}
+</script>
+
   <div class="hero">
     <svg viewBox="0 0 320 140" aria-hidden="true">
       <rect x="40" y="8" width="240" height="124" rx="14" fill="#fff" stroke="#1c1a2e" stroke-width="5"/>

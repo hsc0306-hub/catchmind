@@ -1,0 +1,16 @@
+{
+  "name": "캐치마인드 온라인",
+  "short_name": "캐치마인드",
+  "description": "친구들과 실시간으로 그리고 맞히는 그림 퀴즈 게임",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffd23f",
+  "theme_color": "#ffd23f",
+  "lang": "ko",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
