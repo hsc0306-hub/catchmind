@@ -206,7 +206,7 @@ function makeRoom(name){
   const me=Math.random().toString(36).slice(2,12);
   let mine={},states=new Map(),online=new Set(),subs=[],conns=[],snap=null,queued=false,lastSend=0,timer=null,hb=null,ok=false,dead=false;
   const ch=sb.channel(name,{config:{broadcast:{self:false},presence:{key:me}}});
-  const notify=()=>{snap=null;if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;subs.forEach(f=>f())})};
+  const notify=()=>{snap=null;if(queued)return;queued=true;setTimeout(()=>{queued=false;subs.forEach(f=>f())},30)};
   const send=()=>{if(!ok||dead)return;lastSend=Date.now();ch.send({type:'broadcast',event:'st',payload:{p:me,s:mine}}).catch(()=>{})};
   const sendSoon=()=>{const w=120-(Date.now()-lastSend);if(w<=0){clearTimeout(timer);timer=null;send()}else if(!timer)timer=setTimeout(()=>{timer=null;send()},w)};
   ch.on('broadcast',{event:'st'},({payload})=>{if(!payload||typeof payload.p!=='string'||payload.p===me)return;
