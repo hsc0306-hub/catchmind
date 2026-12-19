@@ -134,6 +134,8 @@ if(!standalone&&!off&&/iPhone|iPad|iPod/.test(navigator.userAgent)){btn.hidden=t
 .peek{font-size:15px;min-height:40px}
 .bar{height:8px;border-radius:9px;background:var(--soft);overflow:hidden;border:2px solid var(--line)}
 .bar i{display:block;height:100%;background:var(--blue);width:100%}
+.hintbox{text-align:center;font-family:Jua,sans-serif;font-size:15px;color:var(--ink);opacity:.7}
+.hintbox.on{font-size:24px;opacity:1}.hintbox.on b{color:var(--acc);letter-spacing:6px;font-weight:400;font-size:30px}
 .pad{flex:1;min-height:260px;position:relative;background:#fff;border:3px solid var(--line);border-radius:18px;box-shadow:0 6px 0 var(--line);overflow:hidden}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
 .tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
@@ -152,6 +154,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
     <div class="tm" id="tm">60</div>
   </div>
   <div class="bar"><i id="tbar"></i></div>
+  <div id="hint" class="hintbox">시간이 절반 지나면 초성 힌트가 나와요</div>
   <div class="pad"><canvas id="cv"></canvas></div>
   <div class="tools" id="tools"></div>
   <div class="acts">
@@ -203,7 +206,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const W=window.CM_WORDS||{};const MINE='내 문제';
+const W=window.CM_WORDS||{};
+const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';const chosung=w=>[...String(w)].map(ch=>{const c=ch.charCodeAt(0)-0xAC00;return c>=0&&c<11172?CHO[Math.floor(c/588)]:ch}).join('');const MINE='내 문제';
 let mine=[];try{mine=JSON.parse(localStorage.getItem('cm-mywords'))||[]}catch(e){}if(!Array.isArray(mine))mine=[];
 const cats=Object.keys(W);let selCats=new Set([...cats,MINE]);
 const wordsOf=c=>c===MINE?mine.slice():(W[c]||'').split(' ').filter(Boolean);
@@ -262,7 +266,7 @@ $('#ready').onclick=()=>{
   strokes=[];resize();
   left=G.secs;tick();clearInterval(timer);timer=setInterval(()=>{left--;tick();if(left<=0)endTurn(-1)},1000);
 };
-function tick(){$('#tm').textContent=left;$('#tm').classList.toggle('low',left<=10);$('#tbar').style.width=(left/G.secs*100)+'%'}
+function tick(){const h=$('#hint'),on=left<=G.secs/2;if(h.classList.contains('on')!==on){h.classList.toggle('on',on);h.innerHTML=on?`초성 힌트 <b>${esc(chosung(G.word))}</b>`:'시간이 절반 지나면 초성 힌트가 나와요'}$('#tm').textContent=left;$('#tm').classList.toggle('low',left<=10);$('#tbar').style.width=(left/G.secs*100)+'%'}
 const pk=$('#peek');
 pk.addEventListener('pointerdown',e=>{e.preventDefault();pk.textContent=G.word});
 ['pointerup','pointerleave','pointercancel'].forEach(t=>pk.addEventListener(t,()=>pk.textContent='제시어 보기'));
