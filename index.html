@@ -149,6 +149,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
       <div class="pad"><canvas id="cv"></canvas><div class="ov" id="ov"></div></div>
       <div class="tools" id="tools" hidden></div>
       <div id="lobby" hidden></div>
+      <div id="mine" hidden></div>
     </div>
     <div id="chatwrap"></div>
   </div>
@@ -196,19 +197,14 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
   <p class="note" id="eN" style="margin-top:8px">방장이 다시 시작할 때까지 기다려 주세요.</p>
 </div></div>
 
+<script src="words.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const W={
- '동물':'강아지 고양이 기린 코끼리 펭귄 토끼 거북이 문어 상어 고래 사자 호랑이 판다 원숭이 낙타 닭 돼지 뱀 개구리 나비 달팽이 다람쥐 부엉이 악어 공룡 홍학 캥거루 해파리 고슴도치 코알라',
- '음식':'김밥 떡볶이 라면 피자 햄버거 치킨 수박 바나나 아이스크림 케이크 도넛 핫도그 초밥 붕어빵 계란후라이 짜장면 팝콘 사과 포도 딸기 당근 옥수수 만두 샌드위치 솜사탕 호떡 삼겹살 김치 우유 쿠키',
- '물건':'우산 안경 시계 가위 연필 냉장고 세탁기 자전거 비행기 기차 스마트폰 컴퓨터 의자 침대 칫솔 거울 열쇠 모자 장갑 양말 풍선 선풍기 텔레비전 카메라 기타 피아노 신발 가방 전구 망원경',
- '장소·자연':'바다 산 무지개 화산 사막 눈사람 폭포 섬 달 태양 별 구름 번개 놀이터 학교 병원 수영장 도서관 놀이공원 캠핑 등대 피라미드 에펠탑 남산타워 동굴 정글 북극 우주 다리 시골',
- '행동':'달리기 수영 낚시 요리 노래 춤 잠자기 양치질 줄넘기 축구 농구 스키 등산 박수 하품 재채기 사진찍기 청소 빨래 운전 독서 그림그리기 기도 윙크 셀카 줄다리기 숨바꼭질 볼링 태권도 서핑',
- '직업':'의사 경찰 소방관 요리사 선생님 가수 화가 우주비행사 농부 어부 미용사 택배기사 마술사 해적 닌자 왕 공주 로봇 산타클로스 유령 마녀 광대 축구선수 파일럿 간호사 과학자 탐정 군인 기자 제빵사'
-};
-const CATS=Object.keys(W);
+const W=window.CM_WORDS||{};
+const OURS='우리 문제';
+const CATS=Object.keys(W);let myWords=[];try{myWords=JSON.parse(localStorage.getItem('cm-mywords'))||[]}catch(e){}if(!Array.isArray(myWords))myWords=[];
 const COLORS=['#1c1a2e','#ff4f5e','#ff9f1c','#ffd23f','#1fae62','#3b6cff','#8b5cf6','#8b5a2b'];
 const SZ=[3,7,14];const BW=512,BH=384;
 const A='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
@@ -221,7 +217,7 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()
 /* ---------- state ---------- */
 let room=null,R=null,code='',myG=null,lastG=null,pres={};
 const log=new Map();let logKeys=[];
-let set={R:2,T:80,cats:new Set(CATS)};let pool=[];
+let set={R:2,T:80,cats:new Set([...CATS,OURS])};let pool=[];
 let strokes=[],cur=null,col=0,size=1,eraser=false,encCache=[],myTurnS=-1,fullWarn=false;
 let lastDrawObj=null,lastShownS=-1;
 
@@ -264,7 +260,7 @@ async function enter(c){
   if(!window.supabase){hmsg('연결 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.');return}
   try{R=await makeRoom('catchmind-'+c.toLowerCase())}catch(e){hmsg('방에 들어가지 못했어요. 잠시 후 다시 해 주세요.');return}
   code=c.toUpperCase();hmsg('');
-  pres={n,j:Date.now(),ch:[]};R.presence(pres).catch(()=>{});
+  pres={n,j:Date.now(),ch:[],cw:myWords.slice(0,60)};R.presence(pres).catch(()=>{});
   $('#home').hidden=true;$('#game').hidden=false;$('#gcode').textContent=code;
   try{history.replaceState(null,'','#'+code.toLowerCase())}catch(e){}
   R.onPeers(()=>render());
@@ -294,11 +290,25 @@ function gameOf(ps){
 }
 
 /* ---------- host logic ---------- */
-function pick(){
-  if(!pool.length){set.cats.forEach(c=>W[c].split(' ').forEach(w=>pool.push([w,c])));shuffle(pool)}
-  return pool.pop();
+function buildPool(){
+  pool=[];set.cats.forEach(c=>{if(W[c])W[c].split(' ').forEach(w=>pool.push([w,c,'']))});
+  if(set.cats.has(OURS)){const seen=new Set();players().forEach(p=>cwOf(p).forEach(w=>{const k=norm(w);if(!seen.has(k)){seen.add(k);pool.push([w,OURS,p.peer])}}))}
+  if(!pool.length)CATS.forEach(c=>W[c].split(' ').forEach(w=>pool.push([w,c,''])));
+  shuffle(pool);
 }
-function startTurn(G,d,now){const [w,c]=pick();Object.assign(G,{ph:'draw',d,w:encW(w),ln:[...w].length,cat:c,s:(G.s||0)+1,e:now+G.T*1000,win:[]})}
+let used=new Set();
+function pick(drawer){
+  const ok=e=>!(e[2]&&e[2]===drawer)&&!used.has(norm(e[0]));
+  let i=pool.findLastIndex(ok);
+  if(i<0){buildPool();i=pool.findLastIndex(ok)}
+  let e;
+  if(i>=0)e=pool.splice(i,1)[0];
+  else{const all=[];CATS.forEach(c=>W[c].split(' ').forEach(w=>{if(!used.has(norm(w)))all.push([w,c,''])}));
+    e=all.length?all[Math.floor(Math.random()*all.length)]:(()=>{used.clear();return pool.find(x=>!(x[2]&&x[2]===drawer))||['사과','과일·채소','']})()}
+  used.add(norm(e[0]));return e;
+}
+function cwOf(p){const a=p.presence&&p.presence.cw;return Array.isArray(a)?a.filter(w=>typeof w==='string'&&w.trim()).map(w=>w.trim().slice(0,12)).slice(0,60):[]}
+function startTurn(G,d,now){const [w,c]=pick(G.P[d]);Object.assign(G,{ph:'draw',d,w:encW(w),ln:[...w].length,cat:c,s:(G.s||0)+1,e:now+G.T*1000,win:[]})}
 function nextTurn(G,now,present){
   for(;;){G.t++;if(G.t>=G.R*G.O.length){G.ph='end';return}
     const d=G.O[G.t%G.O.length];if(present.has(G.P[d])){startTurn(G,d,now);return}}
@@ -325,7 +335,7 @@ function hostTick(){
   else if(!pres.g||pres.g.v!==G.v){setP({g:G})}
 }
 function startGame(){
-  const ps=players();if(ps.length<2)return;pool=[];
+  const ps=players();if(ps.length<2)return;used=new Set();buildPool();
   const now=Date.now();
   myG={v:(myG&&myG.v||0)+1,ph:'draw',P:ps.map(p=>p.peer),N:ps.map(nm),S:ps.map(()=>0),O:shuffle(ps.map((p,i)=>i)),R:set.R,T:set.T,t:0,s:(myG&&myG.s)||0};
   startTurn(myG,myG.O[0],now);setP({g:myG});render();
@@ -432,14 +442,15 @@ function render(){
   else if(ph==='draw'&&iDraw&&!strokes.length)ov=`<div class="j">여기에 그려 주세요</div>`;
   $('#ov').innerHTML=ov;
   // lobby controls
-  const lb=$('#lobby');lb.hidden=ph!=='lobby';
+  const lb=$('#lobby');lb.hidden=ph!=='lobby';$('#mine').hidden=ph!=='lobby';if(ph==='lobby'&&!$('#mine').childElementCount)drawMine();
   if(ph==='lobby'){
-    const k=(amHost?'host':'guest')+ps.length;
+    const ourN=(()=>{const s=new Set();ps.forEach(p=>cwOf(p).forEach(w=>s.add(norm(w))));return s.size})();const k=(amHost?'host':'guest')+ps.length+'/'+ourN;
     if(lb.dataset.k!==k+[...set.cats].join()+set.R+set.T){lb.dataset.k=k+[...set.cats].join()+set.R+set.T;
       lb.innerHTML=amHost?`<div class="box"><div class="set">
         <label>라운드<select id="sR">${[1,2,3,5].map(v=>`<option ${v===set.R?'selected':''}>${v}</option>`).join('')}</select></label>
         <label>제한 시간<select id="sT">${[60,80,100,120].map(v=>`<option value="${v}" ${v===set.T?'selected':''}>${v}초</option>`).join('')}</select></label></div>
-        <div class="cats">${CATS.map(c=>`<button class="${set.cats.has(c)?'sel':''}" data-c="${c}">${c}</button>`).join('')}</div>
+        <div class="cats"><button class="${set.cats.has(OURS)?'sel':''}" data-c="${OURS}">${OURS} ${ourN}개</button><button data-all="1">전체 선택</button>${CATS.map(c=>`<button class="${set.cats.has(c)?'sel':''}" data-c="${c}">${c}</button>`).join('')}</div>
+        <p class="note" style="margin:-4px 0 12px">기본 문제 ${CATS.reduce((a,c)=>a+W[c].split(' ').length,0)}개 · 다른 주제를 모두 끄면 우리 문제만 나와요</p>
         <button class="go" id="startB" style="width:100%;font-size:21px;min-height:54px" ${ps.length<2?'disabled':''}>${ps.length<2?'2명 이상 모이면 시작할 수 있어요':'게임 시작 ('+ps.length+'명)'}</button></div>`
       :`<div class="box" style="text-align:center"><div class="j" style="font-size:20px">방장이 게임을 시작하면 바로 시작돼요</div></div>`;
     }
@@ -470,10 +481,24 @@ function rows(el,G,hi){
   el.innerHTML=order.map((i,k)=>`<div class="row"><span class="s">${k+1}</span><div><div class="n">${esc(G.N[i])}${hi&&hi.includes(i)?' <span class="p">정답</span>':''}${hi&&i===G.d?' <span class="p" style="color:var(--acc)">출제</span>':''}</div><div class="b" style="width:${Math.max(4,G.S[i]/mx*100)}%"></div></div><span class="s">${G.S[i]}</span></div>`).join('');
 }
 $('#lobby').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.c){const c=b.dataset.c;if(set.cats.has(c)){if(set.cats.size>1)set.cats.delete(c)}else set.cats.add(c);pool=[];render()}
+  if(b.dataset.all){set.cats=new Set([...CATS,OURS]);pool=[];render()}
+  else if(b.dataset.c){const c=b.dataset.c;if(set.cats.has(c)){if(set.cats.size>1)set.cats.delete(c)}else set.cats.add(c);pool=[];render()}
   else if(b.id==='startB')startGame()});
 $('#lobby').addEventListener('change',e=>{if(e.target.id==='sR')set.R=+e.target.value;if(e.target.id==='sT')set.T=+e.target.value;render()});
 
+function drawMine(){
+  const el=$('#mine');
+  el.innerHTML=`<div class="box"><h2 style="margin:0 0 4px;font-size:20px">내가 낸 문제 ${myWords.length}개</h2>
+   <p class="note" style="margin:0 0 10px">다른 사람만 볼 수 있게 몰래 넣어 두세요. 내가 낸 문제는 내 차례에 안 나와요.</p>
+   <form id="mf" class="cin" style="padding:0;border:0;margin-bottom:10px"><input id="mi" maxlength="60" placeholder="예: 붕어빵, 산타할아버지" autocomplete="off"><button class="ok">추가</button></form>
+   <div class="cats" id="ml" style="margin:0">${myWords.map((w,i)=>`<button data-rm="${i}" aria-label="${esc(w)} 지우기">${esc(w)} ×</button>`).join('')}</div>
+   ${myWords.length?'<button id="mclr" style="margin-top:8px;font-size:14px;min-height:36px;box-shadow:none">모두 지우기</button>':''}</div>`;
+}
+function saveMine(){myWords=myWords.slice(0,60);try{localStorage.setItem('cm-mywords',JSON.stringify(myWords))}catch(e){}setP({cw:myWords.slice(0,60)});drawMine();const i=$('#mi');if(i)i.focus();render()}
+$('#mine').addEventListener('submit',e=>{e.preventDefault();const v=$('#mi').value;
+  v.split(/[,\n]/).map(w=>w.trim().replace(/\s+/g,' ').slice(0,12)).filter(Boolean).forEach(w=>{if(!myWords.some(x=>norm(x)===norm(w)))myWords.push(w)});saveMine()});
+$('#mine').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.rm!=null){myWords.splice(+b.dataset.rm,1);saveMine()}else if(b.id==='mclr'){myWords=[];saveMine()}});
 function tick(){
   const G=lastG;const tm=$('#tm'),bar=$('#tbar');
   if(G&&G.ph==='draw'){const left=Math.max(0,Math.ceil((G.e-Date.now())/1000));tm.textContent=left;tm.classList.toggle('low',left<=10);bar.style.width=Math.min(100,left/G.T*100)+'%'}

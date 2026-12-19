@@ -90,6 +90,12 @@ if(!standalone&&!off&&/iPhone|iPad|iPod/.test(navigator.userAgent)){btn.hidden=t
   <div class="box">
     <h2>주제</h2>
     <div class="cats" id="cats"></div>
+    <p style="font-size:14px;margin:8px 0 0">기본 문제 <span id="tot"></span>개 · 다른 주제를 모두 끄면 내 문제만 나와요</p>
+  </div>
+  <div class="box">
+    <h2>내 문제 만들기</h2>
+    <form id="mf" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:10px"><input id="mi" maxlength="60" placeholder="예: 우리집 강아지, 붕어빵" autocomplete="off"><button class="ok">추가</button></form>
+    <div class="cats" id="ml"></div>
   </div>
   <div class="box">
     <div class="opts">
@@ -192,19 +198,15 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
   </div>
 </div></div>
 
+<script src="words.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const W={
- '동물':'강아지 고양이 기린 코끼리 펭귄 토끼 거북이 문어 상어 고래 사자 호랑이 판다 원숭이 낙타 닭 돼지 뱀 개구리 나비 달팽이 다람쥐 부엉이 악어 공룡 홍학 캥거루 해파리 고슴도치 코알라',
- '음식':'김밥 떡볶이 라면 피자 햄버거 치킨 수박 바나나 아이스크림 케이크 도넛 핫도그 초밥 붕어빵 계란후라이 짜장면 팝콘 사과 포도 딸기 당근 옥수수 만두 샌드위치 솜사탕 호떡 삼겹살 김치 우유 쿠키',
- '물건':'우산 안경 시계 가위 연필 냉장고 세탁기 자전거 비행기 기차 스마트폰 컴퓨터 의자 침대 칫솔 거울 열쇠 모자 장갑 양말 풍선 선풍기 텔레비전 카메라 기타 피아노 신발 가방 전구 망원경',
- '장소·자연':'바다 산 무지개 화산 사막 눈사람 폭포 섬 달 태양 별 구름 번개 놀이터 학교 병원 수영장 도서관 놀이공원 캠핑 등대 피라미드 에펠탑 남산타워 동굴 정글 북극 우주 다리 시골',
- '행동':'달리기 수영 낚시 요리 노래 춤 잠자기 양치질 줄넘기 축구 농구 스키 등산 박수 하품 재채기 사진찍기 청소 빨래 운전 독서 그림그리기 기도 윙크 셀카 줄다리기 숨바꼭질 볼링 태권도 서핑',
- '직업':'의사 경찰 소방관 요리사 선생님 가수 화가 우주비행사 농부 어부 미용사 택배기사 마술사 해적 닌자 왕 공주 로봇 산타클로스 유령 마녀 광대 축구선수 파일럿 간호사 과학자 탐정 군인 기자 제빵사'
-};
-const cats=Object.keys(W);let selCats=new Set(cats);
+const W=window.CM_WORDS||{};const MINE='내 문제';
+let mine=[];try{mine=JSON.parse(localStorage.getItem('cm-mywords'))||[]}catch(e){}if(!Array.isArray(mine))mine=[];
+const cats=Object.keys(W);let selCats=new Set([...cats,MINE]);
+const wordsOf=c=>c===MINE?mine.slice():(W[c]||'').split(' ').filter(Boolean);
 let names=['성철','민지','준호'];
 const COLORS=['#1c1a2e','#ff4f5e','#ff9f1c','#ffd23f','#25c26e','#3b6cff','#8b5cf6','#8b5a2b'];
 const SIZES=[4,9,18];
@@ -217,10 +219,17 @@ function drawPlist(){
 $('#plist').addEventListener('input',e=>{if(e.target.dataset.i!=null)names[+e.target.dataset.i]=e.target.value});
 $('#plist').addEventListener('click',e=>{const d=e.target.dataset.del;if(d!=null&&names.length>2){names.splice(+d,1);drawPlist()}});
 $('#addp').onclick=()=>{if(names.length<8){names.push('');drawPlist();$('#plist').querySelector(`[data-i="${names.length-1}"]`).focus()}};
-function drawCats(){$('#cats').innerHTML=cats.map(c=>`<button class="${selCats.has(c)?'sel':''}" data-c="${c}">${c}</button>`).join('')}
+function drawCats(){$('#cats').innerHTML=[MINE,...cats].map(c=>`<button class="${selCats.has(c)?'sel':''}" data-c="${c}">${c}${c===MINE?' '+mine.length+'개':''}</button>`).join('')}
 $('#cats').onclick=e=>{const c=e.target.dataset.c;if(!c)return;if(selCats.has(c)){if(selCats.size>1)selCats.delete(c)}else selCats.add(c);drawCats()};
 try{const s=JSON.parse(localStorage.getItem('cm-names'));if(Array.isArray(s)&&s.length>=2)names=s}catch(e){}
 drawPlist();drawCats();
+$('#tot').textContent=cats.reduce((a,c)=>a+wordsOf(c).length,0);
+function norm(s){return String(s).replace(/\s+/g,'').toLowerCase()}
+function drawMine(){$('#ml').innerHTML=mine.map((w,i)=>`<button data-rm="${i}" aria-label="${esc(w)} 지우기">${esc(w)} ×</button>`).join('')||'<span style="font-size:14px">쉼표로 여러 개를 한 번에 넣을 수 있어요.</span>';drawCats()}
+function saveMine(){try{localStorage.setItem('cm-mywords',JSON.stringify(mine))}catch(e){}drawMine()}
+$('#mf').onsubmit=e=>{e.preventDefault();$('#mi').value.split(/[,\n]/).map(w=>w.trim().replace(/\s+/g,' ').slice(0,12)).filter(Boolean).forEach(w=>{if(!mine.some(x=>norm(x)===norm(w)))mine.push(w)});mine=mine.slice(0,100);$('#mi').value='';saveMine()};
+$('#ml').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.rm!=null){mine.splice(+b.dataset.rm,1);saveMine()}};
+drawMine();
 
 function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id))}
 function modal(id,on){$('#'+id).classList.toggle('on',on)}
@@ -229,14 +238,14 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random
 $('#start').onclick=()=>{
   const ps=names.map((n,i)=>n.trim()||`플레이어${i+1}`);
   names=ps;try{localStorage.setItem('cm-names',JSON.stringify(ps))}catch(e){}
-  let pool=[];selCats.forEach(c=>W[c].split(' ').forEach(w=>pool.push(w)));
+  let pool=[];selCats.forEach(c=>wordsOf(c).forEach(w=>pool.push(w)));if(!pool.length)cats.forEach(c=>wordsOf(c).forEach(w=>pool.push(w)));
   G={ps,sc:ps.map(()=>0),rounds:+$('#rounds').value,secs:+$('#secs').value,both:$('#pts').value==='2',pool:shuffle(pool),turn:0};
   G.total=G.rounds*ps.length;nextTurn(true);
 };
 function nextTurn(first){
   if(!first)G.turn++;
   if(G.turn>=G.total)return finish();
-  if(!G.pool.length){let p=[];selCats.forEach(c=>W[c].split(' ').forEach(w=>p.push(w)));G.pool=shuffle(p)}
+  if(!G.pool.length){let p=[];selCats.forEach(c=>wordsOf(c).forEach(w=>p.push(w)));if(!p.length)cats.forEach(c=>wordsOf(c).forEach(w=>p.push(w)));G.pool=shuffle(p)}
   G.word=G.pool.pop();G.d=G.turn%G.ps.length;
   $('#rinfo').textContent=`${Math.floor(G.turn/G.ps.length)+1} / ${G.rounds} 라운드`;
   $('#drawer').textContent=`${G.ps[G.d]} 님 차례`;
